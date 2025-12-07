@@ -1,0 +1,208 @@
+<!-- Header con información del usuario -->
+<mat-toolbar color="primary" class="dashboard-header">
+  <span class="header-title">Sistema de Sismos</span>
+  
+  <span class="spacer"></span>
+  
+  <!-- Menú del usuario -->
+  <button mat-icon-button [matMenuTriggerFor]="userMenu" class="user-menu-button">
+    <mat-icon>account_circle</mat-icon>
+  </button>
+  
+  <mat-menu #userMenu="matMenu">
+    <div class="user-info">
+      <div class="user-name">{{ userName }}</div>
+      <div class="user-email">{{ userEmail }}</div>
+    </div>
+    <mat-divider></mat-divider>
+    <button mat-menu-item (click)="goToUserActivities()">
+      <mat-icon>history</mat-icon>
+      <span>Actividades de Usuarios</span>
+    </button>
+    <mat-divider></mat-divider>
+    <button mat-menu-item (click)="logout()">
+      <mat-icon>logout</mat-icon>
+      <span>Cerrar Sesión</span>
+    </button>
+  </mat-menu>
+</mat-toolbar>
+
+<!-- Contenido principal -->
+<div class="dashboard-content flex gap-x-4">
+  <div class="welcome-section w-4/12">
+    <h1>Bienvenido, {{ userName }}</h1>
+    <p>Visualiza la información de sismos en el mapa interactivo</p>
+    
+    <!-- Filtros -->
+    <div class="filters-section">
+      <div class="filters-row">
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Fecha Inicio</mat-label>
+          <input matInput [matDatepicker]="startPicker" [formControl]="startDateControl">
+          <mat-datepicker-toggle matIconSuffix [for]="startPicker"></mat-datepicker-toggle>
+          <mat-datepicker #startPicker></mat-datepicker>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Fecha Fin</mat-label>
+          <input matInput [matDatepicker]="endPicker" [formControl]="endDateControl">
+          <mat-datepicker-toggle matIconSuffix [for]="endPicker"></mat-datepicker-toggle>
+          <mat-datepicker #endPicker></mat-datepicker>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-field department-field">
+          <mat-label>Departamento</mat-label>
+          <input 
+            type="text" 
+            matInput 
+            [formControl]="departmentControl"
+            [matAutocomplete]="auto">
+          <button 
+            *ngIf="departmentControl.value && departmentControl.value.trim() !== ''"
+            mat-icon-button 
+            matSuffix 
+            type="button"
+            (click)="clearDepartment()"
+            aria-label="Limpiar departamento">
+            <mat-icon>close</mat-icon>
+          </button>
+          <mat-icon matSuffix *ngIf="!departmentControl.value || departmentControl.value.trim() === ''">arrow_drop_down</mat-icon>
+          <mat-autocomplete 
+            #auto="matAutocomplete"
+            [displayWith]="displayDepartmentFn"
+            (optionSelected)="onDepartmentSelected($event)">
+            <mat-option *ngFor="let department of filteredDepartments | async" [value]="department">
+              {{ department.name }}
+            </mat-option>
+          </mat-autocomplete>
+        </mat-form-field>
+      </div>
+    </div>
+    
+    <!-- Controles de sismos -->
+    <div class="earthquake-controls">
+      <button mat-raised-button color="primary" (click)="refreshEarthquakes()" [disabled]="loading">
+        <mat-icon>refresh</mat-icon>
+        Actualizar Sismos
+      </button>
+      
+      <button mat-raised-button color="accent" (click)="clearFilters()" [disabled]="loading">
+        <mat-icon>clear</mat-icon>
+        Limpiar Filtros
+      </button>
+      
+      <div class="loading-indicator" *ngIf="loading">
+        <mat-spinner diameter="24"></mat-spinner>
+        <span>Cargando sismos...</span>
+      </div>
+      
+      <div class="earthquake-info" *ngIf="!loading && earthquakes.length > 0">
+        <span>{{ earthquakes.length }} sismos cargados</span>
+      </div>
+    </div>
+
+  </div>
+  
+  <!-- Mapa de Google Maps -->
+  <div class="map-container w-8/12">
+    <div id="google-map" class="google-map"></div>
+  </div>
+</div>
+
+<!-- Gráficos Estadísticos -->
+<div class="charts-section" *ngIf="!loading && earthquakes.length > 0">
+  <div class="charts-header">
+    <div class="charts-title-section">
+      <mat-icon class="charts-icon">bar_chart</mat-icon>
+      <h2 class="charts-title">Estadísticas de Sismos</h2>
+    </div>
+    <div class="charts-summary">
+      <span class="summary-item">
+        <mat-icon>location_on</mat-icon>
+        <strong>{{ getTotalDepartments() }}</strong> departamentos
+      </span>
+      <span class="summary-item">
+        <mat-icon>trending_up</mat-icon>
+        <strong>{{ earthquakes.length }}</strong> sismos totales
+      </span>
+    </div>
+  </div>
+  
+  <div class="charts-grid">
+    <!-- Gráfico de Barras: Sismos por Departamento -->
+    <mat-card class="chart-card">
+      <mat-card-header class="chart-header">
+        <div class="chart-header-content">
+          <mat-icon class="chart-icon">public</mat-icon>
+          <div>
+            <mat-card-title>Sismos por Departamento</mat-card-title>
+            <mat-card-subtitle>Top 10 departamentos con más actividad sísmica</mat-card-subtitle>
+          </div>
+        </div>
+      </mat-card-header>
+      <mat-card-content class="chart-content">
+        <canvas baseChart
+          [data]="departmentChartData"
+          [options]="departmentChartOptions"
+          [type]="departmentChartType">
+        </canvas>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Gráfico de Pastel: Distribución por Color/Intensidad -->
+    <mat-card class="chart-card">
+      <mat-card-header class="chart-header">
+        <div class="chart-header-content">
+          <mat-icon class="chart-icon">pie_chart</mat-icon>
+          <div>
+            <mat-card-title>Distribución por Intensidad</mat-card-title>
+            <mat-card-subtitle>Clasificación según magnitud del sismo</mat-card-subtitle>
+          </div>
+        </div>
+      </mat-card-header>
+      <mat-card-content class="chart-content">
+        <canvas baseChart
+          [data]="colorChartData"
+          [options]="colorChartOptions"
+          [type]="colorChartType">
+        </canvas>
+      </mat-card-content>
+      <mat-card-footer class="chart-footer">
+        <div class="legend-items">
+          <div class="legend-item">
+            <span class="legend-color green"></span>
+            <span>Baja (&lt; 4.5)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-color yellow"></span>
+            <span>Media (4.5 - 6.0)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-color red"></span>
+            <span>Alta (≥ 6.0)</span>
+          </div>
+        </div>
+      </mat-card-footer>
+    </mat-card>
+
+    <!-- Gráfico de Barras: Sismos por Rango de Magnitud -->
+    <mat-card class="chart-card">
+      <mat-card-header class="chart-header">
+        <div class="chart-header-content">
+          <mat-icon class="chart-icon">show_chart</mat-icon>
+          <div>
+            <mat-card-title>Sismos por Rango de Magnitud</mat-card-title>
+            <mat-card-subtitle>Distribución detallada de sismos según escala de Richter</mat-card-subtitle>
+          </div>
+        </div>
+      </mat-card-header>
+      <mat-card-content class="chart-content">
+        <canvas baseChart
+          [data]="magnitudeChartData"
+          [options]="magnitudeChartOptions"
+          [type]="magnitudeChartType">
+        </canvas>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

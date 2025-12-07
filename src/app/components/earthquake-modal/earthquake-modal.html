@@ -1,0 +1,120 @@
+<div class="earthquake-modal">
+  <!-- Header con magnitud y ubicación -->
+  <div class="modal-header" [ngClass]="magnitudeClass">
+    <div class="magnitude-badge">
+      <span class="magnitude-value">M {{ data.earthquake.properties.magnitud }}</span>
+    </div>
+    <div class="location-info">
+      <h2>Referencia:</h2>
+      <p>{{ data.earthquake.properties.ubicacion_completa || 'Ubicación no especificada' }}</p>
+    </div>
+  </div>
+
+  <!-- Contenido principal -->
+  <div class="modal-content">
+    <!-- Información básica -->
+    <mat-card class="info-card">
+      <mat-card-header>
+        <mat-card-title>
+          <mat-icon>info</mat-icon>
+          Información del Sismo
+        </mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="info-grid">
+          <div class="info-item">
+            <mat-icon>schedule</mat-icon>
+            <div class="info-text">
+              <span class="info-label">Fecha y hora local:</span>
+              <span class="info-value">
+                {{ formatDate(data.earthquake.properties.fechaevento || data.earthquake.properties.fecha) }}
+                {{ formatTime(data.earthquake.properties.hora) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="info-item">
+            <mat-icon>place</mat-icon>
+            <div class="info-text">
+              <span class="info-label">Latitud y Longitud:</span>
+              <span class="info-value">
+                {{ data.earthquake.properties.coordenadas.latitud.toFixed(4) }}°, 
+                {{ data.earthquake.properties.coordenadas.longitud.toFixed(4) }}°
+              </span>
+            </div>
+          </div>
+
+          <div class="info-item">
+            <mat-icon>vertical_align_bottom</mat-icon>
+            <div class="info-text">
+              <span class="info-label">Profundidad:</span>
+              <span class="info-value">
+                {{ data.earthquake.properties.profundidad || data.earthquake.properties.prof || 'No disponible' }} km
+              </span>
+            </div>
+          </div>
+
+          <div class="info-item">
+            <mat-icon>location_city</mat-icon>
+            <div class="info-text">
+              <span class="info-label">Departamento:</span>
+              <span class="info-value">
+                {{ data.earthquake.properties.departamento || 'No disponible' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="info-item">
+            <mat-icon>vibration</mat-icon>
+            <div class="info-text">
+              <span class="info-label">Sentido:</span>
+              <span class="info-value">
+                {{ data.earthquake.properties.sentido || 'No disponible' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="info-item">
+            <mat-icon>trending_up</mat-icon>
+            <div class="info-text">
+              <span class="info-label">Intensidad:</span>
+              <span class="info-value">
+                {{ data.earthquake.properties.intensidad_interpretada || 'No especificada' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Chips de información adicional -->
+    <div class="chips-container">
+      <mat-chip-set>
+        <mat-chip [ngClass]="magnitudeClass">
+          <mat-icon>flash_on</mat-icon>
+          Intensidad {{ intensityLevel }}
+        </mat-chip>
+        <mat-chip>
+          <mat-icon>public</mat-icon>
+          {{ data.earthquake.properties.departamento || 'Perú' }}
+        </mat-chip>
+        <mat-chip>
+          <mat-icon>schedule</mat-icon>
+          {{ formatDate(data.earthquake.properties.fechaevento || data.earthquake.properties.fecha) }}
+        </mat-chip>
+      </mat-chip-set>
+    </div>
+
+    <!-- Enlaces de acción -->
+    <div class="action-buttons">
+      <a mat-raised-button color="primary" [href]="getGoogleMapsUrl()" target="_blank">
+        <mat-icon>map</mat-icon>
+        Ver en Google Maps
+      </a>
+      <button mat-stroked-button (click)="closeModal()">
+        <mat-icon>close</mat-icon>
+        Cerrar
+      </button>
+    </div>
+  </div>
+</div>

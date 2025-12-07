@@ -1,0 +1,219 @@
+<!-- Header con información del usuario -->
+<mat-toolbar color="primary" class="activities-header">
+  <button mat-icon-button (click)="goToDashboard()" class="back-button">
+    <mat-icon>arrow_back</mat-icon>
+  </button>
+  <span class="header-title">Actividades de Usuarios</span>
+  
+  <span class="spacer"></span>
+  
+  <!-- Menú del usuario -->
+  <button mat-icon-button [matMenuTriggerFor]="userMenu" class="user-menu-button">
+    <mat-icon>account_circle</mat-icon>
+  </button>
+  
+  <mat-menu #userMenu="matMenu">
+    <div class="user-info">
+      <div class="user-name">{{ userName }}</div>
+      <div class="user-email">{{ userEmail }}</div>
+    </div>
+    <mat-divider></mat-divider>
+    <button mat-menu-item (click)="logout()">
+      <mat-icon>logout</mat-icon>
+      <span>Cerrar Sesión</span>
+    </button>
+  </mat-menu>
+</mat-toolbar>
+
+<!-- Contenido principal -->
+<div class="activities-content">
+  <mat-card class="filters-card">
+    <mat-card-header>
+      <mat-card-title>Filtros de Búsqueda</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="filters-section">
+        <div class="filters-row">
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Fecha Inicio</mat-label>
+            <input matInput [matDatepicker]="startPicker" [formControl]="startDateControl">
+            <mat-datepicker-toggle matIconSuffix [for]="startPicker"></mat-datepicker-toggle>
+            <mat-datepicker #startPicker></mat-datepicker>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Fecha Fin</mat-label>
+            <input matInput [matDatepicker]="endPicker" [formControl]="endDateControl">
+            <mat-datepicker-toggle matIconSuffix [for]="endPicker"></mat-datepicker-toggle>
+            <mat-datepicker #endPicker></mat-datepicker>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>ID de Usuario</mat-label>
+            <input matInput type="number" [formControl]="userIdControl" placeholder="Opcional">
+            <mat-icon matSuffix>person</mat-icon>
+          </mat-form-field>
+        </div>
+      </div>
+      
+      <div class="filter-actions">
+        <button mat-raised-button color="primary" (click)="loadActivities()" [disabled]="loading">
+          <mat-icon>search</mat-icon>
+          Buscar
+        </button>
+        
+        <button mat-raised-button color="accent" (click)="clearFilters()" [disabled]="loading">
+          <mat-icon>clear</mat-icon>
+          Limpiar Filtros
+        </button>
+        
+        <div class="loading-indicator" *ngIf="loading">
+          <mat-spinner diameter="24"></mat-spinner>
+          <span>Cargando actividades...</span>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Sección de Gráficos Estadísticos -->
+  <div class="charts-section" *ngIf="!loading && activities.length > 0">
+    <div class="charts-grid">
+      <!-- Gráfico de Barras: Actividades por Tipo -->
+      <mat-card class="chart-card">
+        <mat-card-header>
+          <mat-card-title>Actividades por Tipo</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="chart-container">
+            <canvas baseChart
+              [data]="barChartData"
+              [options]="barChartOptions"
+              [type]="barChartType">
+            </canvas>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Gráfico de Líneas: Actividades por Día -->
+      <mat-card class="chart-card">
+        <mat-card-header>
+          <mat-card-title>Actividades por Día</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="chart-container">
+            <canvas baseChart
+              [data]="lineChartData"
+              [options]="lineChartOptions"
+              [type]="lineChartType">
+            </canvas>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Gráfico de Pastel: Distribución por Tipo -->
+      <mat-card class="chart-card">
+        <mat-card-header>
+          <mat-card-title>Distribución por Tipo</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="chart-container">
+            <canvas baseChart
+              [data]="pieChartData"
+              [options]="pieChartOptions"
+              [type]="pieChartType">
+            </canvas>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Gráfico de Barras Horizontales: Top Usuarios -->
+      <mat-card class="chart-card chart-card-full">
+        <mat-card-header>
+          <mat-card-title>Top 10 Usuarios con Más Actividades</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="chart-container">
+            <canvas baseChart
+              [data]="horizontalBarChartData"
+              [options]="horizontalBarChartOptions"
+              [type]="horizontalBarChartType">
+            </canvas>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <mat-card class="results-card">
+    <mat-card-header>
+      <mat-card-title>Resultados ({{ totalItems }} actividades)</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="table-container" *ngIf="!loading">
+        <table mat-table [dataSource]="paginatedActivities" class="activities-table">
+          <!-- Columna ID -->
+          <ng-container matColumnDef="id">
+            <th mat-header-cell *matHeaderCellDef>ID</th>
+            <td mat-cell *matCellDef="let activity">{{ activity.id }}</td>
+          </ng-container>
+
+          <!-- Columna Usuario -->
+          <ng-container matColumnDef="user">
+            <th mat-header-cell *matHeaderCellDef>Usuario</th>
+            <td mat-cell *matCellDef="let activity">{{ getUserName(activity) }}</td>
+          </ng-container>
+
+          <!-- Columna Tipo de Actividad -->
+          <ng-container matColumnDef="activity_type">
+            <th mat-header-cell *matHeaderCellDef>Tipo</th>
+            <td mat-cell *matCellDef="let activity">
+              <span class="activity-type-badge" [class]="'type-' + activity.activity_type">
+                {{ activity.activity_type }}
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Columna Datos de Actividad -->
+          <ng-container matColumnDef="activity_data">
+            <th mat-header-cell *matHeaderCellDef>Datos</th>
+            <td mat-cell *matCellDef="let activity" class="activity-data-cell">
+              <button 
+                mat-icon-button 
+                color="primary" 
+                (click)="openJsonViewer(activity)"
+                matTooltip="Ver datos JSON"
+                aria-label="Ver datos JSON">
+                <mat-icon>visibility</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+
+          <!-- Columna Fecha -->
+          <ng-container matColumnDef="created_at">
+            <th mat-header-cell *matHeaderCellDef>Fecha</th>
+            <td mat-cell *matCellDef="let activity">{{ formatDate(activity.created_at) }}</td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+        </table>
+
+        <div *ngIf="activities.length === 0" class="no-results">
+          <mat-icon>info</mat-icon>
+          <p>No se encontraron actividades con los filtros seleccionados</p>
+        </div>
+
+        <mat-paginator
+          *ngIf="activities.length > 0"
+          [length]="totalItems"
+          [pageSize]="pageSize"
+          [pageIndex]="pageIndex"
+          [pageSizeOptions]="[5, 10, 25, 50]"
+          (page)="onPageChange($event)"
+          showFirstLastButtons>
+        </mat-paginator>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>
+
