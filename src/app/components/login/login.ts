@@ -54,10 +54,8 @@ export class Login {
           console.log('Respuesta del login:', response);
           
           if (response.data.token) {
-            // Guardar token con su fecha de expiración
-            this.authService.setToken(response.data.token, response.data.expires_in);
+            localStorage.setItem('token', response.data.token);
             console.log('Token guardado:', response.data.token);
-            console.log('Token expira en:', response.data.expires_in, 'segundos');
             
             // Guardar información del usuario si está disponible
             if (response.data.user) {
@@ -133,7 +131,7 @@ export class Login {
     };
 
     // Simular el proceso de login
-    this.authService.setToken(mockResponse.data.token, mockResponse.data.expires_in);
+    localStorage.setItem('token', mockResponse.data.token);
     this.authService.setUser(mockResponse.data.user);
     
     console.log('🧪 Token simulado guardado:', mockResponse.data.token);
